@@ -1,0 +1,2302 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>UK Grocery Price Finder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #e7eee9;
+      --bg-deep: #d3e0d6;
+      --ink: #14231a;
+      --muted: #4d5f54;
+      --panel: rgba(255, 252, 247, 0.9);
+      --panel-solid: #fffcf7;
+      --line: rgba(20, 35, 26, 0.12);
+      --accent: #1f6b45;
+      --accent-ink: #0f3d28;
+      --warn: #8a4b12;
+      --danger: #8b2e2e;
+      --cheap: #146c43;
+      --shadow: 0 18px 40px rgba(20, 35, 26, 0.08);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: Figtree, sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(31, 107, 69, 0.16), transparent 34%),
+        radial-gradient(circle at 88% 0%, rgba(196, 145, 58, 0.16), transparent 28%),
+        linear-gradient(160deg, var(--bg), var(--bg-deep));
+    }
+
+    .wrap {
+      width: min(1100px, calc(100% - 2rem));
+      margin: 0 auto;
+      padding: 2.4rem 0 4rem;
+    }
+
+    header { margin-bottom: 1.5rem; }
+
+    h1 {
+      margin: 0 0 0.4rem;
+      font-family: Fraunces, Georgia, serif;
+      font-size: clamp(2rem, 5vw, 2.9rem);
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+    }
+
+    .lede {
+      margin: 0;
+      max-width: 46rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+      padding: 1.2rem;
+    }
+
+    .composer { display: grid; gap: 0.85rem; }
+
+    label {
+      display: block;
+      margin-bottom: 0.35rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.65rem;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--panel-solid);
+      color: var(--ink);
+      padding: 0.85rem 1rem;
+      font: inherit;
+      outline: none;
+    }
+
+    input[type="text"]:focus {
+      border-color: rgba(31, 107, 69, 0.55);
+      box-shadow: 0 0 0 3px rgba(31, 107, 69, 0.15);
+    }
+
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 0.85rem 1.1rem;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-primary { background: var(--accent); color: #f7fff9; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-ink); }
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--line);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      align-items: center;
+    }
+
+    .panel-title {
+      margin: 0 0 0.2rem;
+      font-family: Fraunces, Georgia, serif;
+      font-size: 1.35rem;
+    }
+
+    .panel-sub {
+      margin: 0 0 0.85rem;
+      color: var(--muted);
+      font-size: 0.95rem;
+      line-height: 1.45;
+    }
+
+    .list-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem 1.25rem;
+      margin-top: 0.15rem;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .list-meta strong { color: var(--ink); font-weight: 700; }
+
+    textarea {
+      width: 100%;
+      min-height: 5.5rem;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--panel-solid);
+      color: var(--ink);
+      padding: 0.85rem 1rem;
+      font: inherit;
+      resize: vertical;
+      outline: none;
+    }
+
+    textarea:focus {
+      border-color: rgba(31, 107, 69, 0.55);
+      box-shadow: 0 0 0 3px rgba(31, 107, 69, 0.15);
+    }
+
+    details.bulk {
+      border-top: 1px solid var(--line);
+      padding-top: 0.85rem;
+    }
+
+    details.bulk summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--accent-ink);
+      margin-bottom: 0.65rem;
+    }
+
+    .hint, .status {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+
+    .status.error { color: var(--danger); }
+    .status.warn { color: var(--warn); }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      min-height: 2.4rem;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.45rem 0.55rem 0.45rem 0.8rem;
+      border-radius: 999px;
+      background: rgba(31, 107, 69, 0.1);
+      border: 1px solid rgba(31, 107, 69, 0.18);
+      font-weight: 600;
+    }
+
+    .chip button {
+      width: 1.5rem;
+      height: 1.5rem;
+      padding: 0;
+      border-radius: 50%;
+      background: rgba(20, 35, 26, 0.08);
+      color: var(--ink);
+      line-height: 1;
+    }
+
+    .retailers {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-top: 0.35rem;
+    }
+
+    .retailer-pill {
+      padding: 0.28rem 0.65rem;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(255, 252, 247, 0.8);
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .retailer-pill.live { border-color: rgba(31, 107, 69, 0.35); color: var(--accent-ink); }
+    .retailer-pill.sparse { border-color: rgba(138, 75, 18, 0.3); color: var(--warn); }
+
+    .results { margin-top: 1.2rem; display: grid; gap: 1rem; }
+
+    .item-block {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .item-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      align-items: baseline;
+      padding: 1rem 1.15rem;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 252, 247, 0.7);
+    }
+
+    .item-head h2 {
+      margin: 0;
+      font-family: Fraunces, Georgia, serif;
+      font-size: 1.3rem;
+    }
+
+    .meta { color: var(--muted); font-size: 0.9rem; }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0;
+    }
+
+    .store-card {
+      padding: 1rem 1.05rem;
+      border-top: 1px solid var(--line);
+      border-right: 1px solid var(--line);
+      min-height: 8.5rem;
+    }
+
+    .store-card:nth-child(3n) { border-right: 0; }
+    .store-card.cheapest { background: rgba(31, 107, 69, 0.08); }
+
+    .store-name {
+      margin: 0 0 0.45rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .store-price {
+      margin: 0 0 0.35rem;
+      font-family: Fraunces, Georgia, serif;
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: var(--accent-ink);
+    }
+
+    .store-price.missing {
+      color: var(--muted);
+      font-size: 1.15rem;
+      font-weight: 500;
+    }
+
+    .store-product {
+      margin: 0;
+      color: var(--ink);
+      font-size: 0.92rem;
+      line-height: 1.35;
+      font-weight: 600;
+    }
+
+    .store-sub {
+      margin: 0.25rem 0 0;
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.35;
+    }
+
+    .badge {
+      display: inline-block;
+      margin-left: 0.35rem;
+      padding: 0.08rem 0.4rem;
+      border-radius: 999px;
+      background: rgba(20, 108, 67, 0.12);
+      color: var(--cheap);
+      font-size: 0.72rem;
+      font-weight: 700;
+      vertical-align: middle;
+    }
+
+    .empty {
+      padding: 1.1rem 1.15rem;
+      color: var(--muted);
+    }
+
+    .footnote {
+      margin-top: 1.4rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+      line-height: 1.55;
+    }
+
+    .footnote a { color: var(--accent-ink); }
+
+    .browse-panel { margin-top: 1.2rem; }
+
+    .browse-controls {
+      display: grid;
+      grid-template-columns: minmax(10rem, 14rem) 1fr auto;
+      gap: 0.65rem;
+      align-items: end;
+    }
+
+    select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--panel-solid);
+      color: var(--ink);
+      padding: 0.85rem 1rem;
+      font: inherit;
+      outline: none;
+    }
+
+    .catalog {
+      margin-top: 1rem;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      background: var(--panel-solid);
+    }
+
+    .catalog-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem 1rem;
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 252, 247, 0.7);
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .catalog-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+
+    .catalog-table th,
+    .catalog-table td {
+      padding: 0.7rem 0.85rem;
+      text-align: left;
+      border-top: 1px solid var(--line);
+      vertical-align: top;
+    }
+
+    .catalog-table th {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+      background: rgba(20, 35, 26, 0.03);
+    }
+
+    .catalog-table tr:hover td { background: rgba(31, 107, 69, 0.05); }
+
+    .catalog-price {
+      font-family: Fraunces, Georgia, serif;
+      font-weight: 700;
+      color: var(--accent-ink);
+      white-space: nowrap;
+    }
+
+    .btn-mini {
+      padding: 0.35rem 0.6rem;
+      font-size: 0.78rem;
+      border-radius: 8px;
+      background: rgba(31, 107, 69, 0.1);
+      color: var(--accent-ink);
+      border: 1px solid rgba(31, 107, 69, 0.2);
+    }
+
+    .catalog-empty {
+      padding: 1rem;
+      color: var(--muted);
+    }
+
+    .catalog-scroll {
+      max-height: 28rem;
+      overflow: auto;
+    }
+
+    .save-buy {
+      margin-top: 0.75rem;
+      width: 100%;
+      padding: 0.55rem 0.7rem;
+      font-size: 0.82rem;
+      border-radius: 10px;
+      background: rgba(31, 107, 69, 0.12);
+      color: var(--accent-ink);
+      border: 1px solid rgba(31, 107, 69, 0.22);
+    }
+
+    .save-buy:hover:not(:disabled) {
+      background: rgba(31, 107, 69, 0.2);
+    }
+
+    .save-buy.saved {
+      background: var(--accent);
+      color: #f7fff9;
+      border-color: var(--accent);
+    }
+
+    .store-card.chosen {
+      outline: 2px solid rgba(31, 107, 69, 0.45);
+      outline-offset: -2px;
+    }
+
+    .shop-panel { margin-top: 1.2rem; }
+
+    .shop-groups {
+      display: grid;
+      gap: 0.85rem;
+      margin-top: 0.85rem;
+    }
+
+    .shop-group {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      background: var(--panel-solid);
+    }
+
+    .shop-group-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.75rem 1rem;
+      background: rgba(31, 107, 69, 0.08);
+      border-bottom: 1px solid var(--line);
+      font-weight: 700;
+    }
+
+    .shop-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 0.75rem;
+      align-items: center;
+      padding: 0.75rem 1rem;
+      border-top: 1px solid var(--line);
+    }
+
+    .shop-row:first-child { border-top: 0; }
+
+    .shop-row-title {
+      margin: 0;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    .shop-row-sub {
+      margin: 0.2rem 0 0;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .shop-total {
+      margin-top: 0.85rem;
+      padding: 0.85rem 1rem;
+      border-radius: 12px;
+      background: rgba(31, 107, 69, 0.1);
+      font-weight: 700;
+    }
+
+    .shop-empty {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .deals-panel { margin-top: 1.2rem; }
+    .deals-panel.is-hidden .deals-body { display: none; }
+    .deals-panel.is-hidden .panel-sub { display: none; }
+    .deals-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .deals-head .panel-title { margin: 0; }
+
+    .deal-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+      margin-top: 0.85rem;
+    }
+
+    .deal-card {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel-solid);
+      padding: 0.85rem 1rem;
+    }
+
+    .deal-store {
+      margin: 0 0 0.35rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .deal-name {
+      margin: 0 0 0.35rem;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .deal-price {
+      margin: 0;
+      font-family: Fraunces, Georgia, serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--accent-ink);
+    }
+
+    .deal-was {
+      margin: 0.2rem 0 0;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .deal-saving {
+      display: inline-block;
+      margin-top: 0.45rem;
+      padding: 0.12rem 0.45rem;
+      border-radius: 999px;
+      background: rgba(138, 75, 18, 0.12);
+      color: var(--warn);
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    @media (max-width: 720px) {
+      .deal-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 860px) {
+      .compare-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .store-card:nth-child(3n) { border-right: 1px solid var(--line); }
+      .store-card:nth-child(2n) { border-right: 0; }
+      .browse-controls { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 560px) {
+      .compare-grid { grid-template-columns: 1fr; }
+      .store-card { border-right: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>UK Grocery Price Finder</h1>
+      <p class="lede">
+        Save your regular purchases once, then refresh every shop’s £ prices in one go across Asda, Tesco, Waitrose, Aldi, Sainsbury’s and Morrisons.
+        Live prices come from <strong>MyGroceryPal</strong>, with the Yappman staple basket as backup.
+      </p>
+      <p class="status warn" id="serverBanner" hidden style="margin-top: 0.85rem;">
+        Helper not connected — you’ll only get a couple of backup prices.
+        Double-click <strong>Start Grocery Prices.bat</strong> on your Desktop, leave that window open,
+        then use the browser page it opens and click <strong>Refresh all prices</strong>.
+      </p>
+    </header>
+
+    <section class="panel">
+      <div class="composer">
+        <div>
+          <h2 class="panel-title">Regular purchases</h2>
+          <p class="panel-sub">
+            Build this list once with the brands you actually buy. Include the brand name for tighter matches
+            (for example <em>Hovis wholemeal</em> or <em>Heinz baked beans</em>). The list stays on this device.
+          </p>
+        </div>
+
+        <div>
+          <label for="itemInput">Add a brand + product</label>
+          <div class="row">
+            <input id="itemInput" type="text" placeholder="e.g. Hovis wholemeal, Heinz baked beans, Cravendale milk" autocomplete="off" />
+            <button type="button" class="btn-ghost" id="addBtn">Add to list</button>
+          </div>
+        </div>
+
+        <div>
+          <label>Saved list</label>
+          <div class="chips" id="chipList"></div>
+          <div class="list-meta">
+            <span><strong id="itemCount">0</strong> items saved</span>
+            <span>Last refreshed: <strong id="lastRefreshedLabel">never</strong></span>
+          </div>
+        </div>
+
+        <details class="bulk">
+          <summary>Paste several items at once</summary>
+          <label for="bulkInput">One item per line, or separated by commas</label>
+          <textarea id="bulkInput" placeholder="Hovis wholemeal&#10;Heinz baked beans&#10;Cravendale milk&#10;Napolina olive oil"></textarea>
+          <div class="actions" style="margin-top: 0.65rem;">
+            <button type="button" class="btn-ghost" id="bulkAddBtn">Add all to regulars</button>
+          </div>
+        </details>
+
+        <div>
+          <label>Retailers quoted in £</label>
+          <div class="retailers">
+            <span class="retailer-pill live">Asda</span>
+            <span class="retailer-pill live">Tesco</span>
+            <span class="retailer-pill live">Waitrose</span>
+            <span class="retailer-pill live">Aldi</span>
+            <span class="retailer-pill live">Sainsbury’s</span>
+            <span class="retailer-pill live">Morrisons</span>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn-primary" id="searchBtn">Refresh all prices</button>
+          <button type="button" class="btn-ghost" id="clearResultsBtn">Clear price results</button>
+          <button type="button" class="btn-ghost" id="clearBtn">Clear saved list</button>
+          <p class="hint">
+            Source: MyGroceryPal (primary) · Yappman basket (backup) ·
+            <a href="https://pennypea.co.uk/" target="_blank" rel="noopener">Pennypea</a> (web comparison, no public API)
+          </p>
+        </div>
+      </div>
+      <p class="status" id="status" role="status" style="margin-top: 1rem;"></p>
+    </section>
+
+    <section class="panel deals-panel" id="dealsPanel">
+      <div class="composer">
+        <div class="deals-head">
+          <div>
+            <h2 class="panel-title">Today’s deals</h2>
+            <p class="panel-sub">
+              Automatically checks promotional offers at all six shops once a day, the first time you open the app
+              (needs <em>Start Grocery Prices.bat</em> / MyGroceryPal).
+            </p>
+          </div>
+          <button type="button" class="btn-ghost" id="toggleDealsBtn">Hide today’s deals</button>
+        </div>
+        <div class="deals-body">
+          <div class="list-meta">
+            <span>Last checked: <strong id="dealsCheckedLabel">never</strong></span>
+            <span><strong id="dealsCountLabel">0</strong> offers cached</span>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn-ghost" id="checkDealsBtn">Check deals now</button>
+            <p class="hint" id="dealsHint">Deals load automatically on first open each day.</p>
+          </div>
+          <p class="status" id="dealsStatus" role="status"></p>
+          <div id="dealsOut"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel browse-panel">
+      <div class="composer">
+        <div>
+          <h2 class="panel-title">Browse a retailer</h2>
+          <p class="panel-sub">
+            See what each shop currently has in the price feed, independent of your regular list.
+            Useful when a comparison comes back blank — check whether that retailer has data at all.
+          </p>
+        </div>
+
+        <div class="browse-controls">
+          <div>
+            <label for="browseRetailer">Retailer</label>
+            <select id="browseRetailer">
+              <option value="asda">Asda</option>
+              <option value="tesco">Tesco</option>
+              <option value="waitrose">Waitrose</option>
+              <option value="aldi">Aldi</option>
+              <option value="sainsburys">Sainsbury’s</option>
+              <option value="morrisons">Morrisons</option>
+            </select>
+          </div>
+          <div>
+            <label for="browseFilter">Filter within that shop (optional)</label>
+            <input id="browseFilter" type="text" placeholder="Leave blank to list everything available" autocomplete="off" />
+          </div>
+          <button type="button" class="btn-primary" id="browseBtn">Show available</button>
+        </div>
+
+        <p class="status" id="browseStatus" role="status"></p>
+        <div id="catalogOut"></div>
+      </div>
+    </section>
+
+    <section class="results" id="results" aria-live="polite"></section>
+
+    <section class="panel shop-panel">
+      <div class="composer">
+        <div>
+          <h2 class="panel-title">Buy list</h2>
+          <p class="panel-sub">
+            Save a retailer option from the comparison results. This builds your shopping plan:
+            which product to buy, and which store to buy it from.
+          </p>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn-ghost" id="clearShopBtn">Clear buy list</button>
+          <p class="hint" id="shopHint">No products saved yet — use <strong>Save for purchase</strong> on a retailer card.</p>
+        </div>
+        <div id="shopListOut"></div>
+      </div>
+    </section>
+
+    <p class="footnote">
+      Primary source:
+      <a href="https://mygrocerypal.co.uk/" target="_blank" rel="noopener">MyGroceryPal</a>
+      (free guest search across UK supermarkets; run via <em>Start Grocery Prices.bat</em>).
+      Backup:
+      <a href="https://apify.com/yappman/uk-supermarket-price-scraper" target="_blank" rel="noopener">Yappman daily basket</a>
+      (CC BY 4.0 staples for Asda/Tesco/Aldi/Sainsbury’s) and
+      <a href="https://prices.openfoodfacts.org/" target="_blank" rel="noopener">Open Prices</a>
+      for sparse Waitrose/Morrisons fills.
+      Whole-basket web comparison (no API):
+      <a href="https://pennypea.co.uk/" target="_blank" rel="noopener">Pennypea</a>.
+      Pack sizes can differ — compare unit notes. Till price may differ.
+    </p>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "uk-grocery-regulars-v3";
+    const LEGACY_KEY = "uk-grocery-price-items-v2";
+    const BASKET_URL = "https://api.apify.com/v2/datasets/ynAT9NPps2EdjMOJa/items";
+    const OPEN_PRICES = "https://prices.openfoodfacts.org/api/v1";
+    const MGP_PROXY = "/api/mgp";
+    const MGP_STORES = ["asda", "tesco", "waitrose", "aldi", "sainsburys", "morrisons"];
+    const UA = "UKGroceryPriceFinder/3.0 (MyGroceryPal + Yappman)";
+
+    const RETAILERS = [
+      { id: "asda", label: "Asda", source: "mgp" },
+      { id: "tesco", label: "Tesco", source: "mgp" },
+      { id: "waitrose", label: "Waitrose", source: "mgp" },
+      { id: "aldi", label: "Aldi", source: "mgp" },
+      { id: "sainsburys", label: "Sainsbury’s", source: "mgp" },
+      { id: "morrisons", label: "Morrisons", source: "mgp" },
+    ];
+
+    const OPEN_BRANDS = {
+      waitrose: ["waitrose"],
+      morrisons: ["morrisons"],
+    };
+
+    let mgpAvailable = null;
+
+    const itemInput = document.getElementById("itemInput");
+    const bulkInput = document.getElementById("bulkInput");
+    const addBtn = document.getElementById("addBtn");
+    const bulkAddBtn = document.getElementById("bulkAddBtn");
+    const chipList = document.getElementById("chipList");
+    const searchBtn = document.getElementById("searchBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const clearResultsBtn = document.getElementById("clearResultsBtn");
+    const statusEl = document.getElementById("status");
+    const resultsEl = document.getElementById("results");
+    const itemCountEl = document.getElementById("itemCount");
+    const lastRefreshedLabel = document.getElementById("lastRefreshedLabel");
+    const browseRetailer = document.getElementById("browseRetailer");
+    const browseFilter = document.getElementById("browseFilter");
+    const browseBtn = document.getElementById("browseBtn");
+    const browseStatus = document.getElementById("browseStatus");
+    const catalogOut = document.getElementById("catalogOut");
+    const shopListOut = document.getElementById("shopListOut");
+    const shopHint = document.getElementById("shopHint");
+    const clearShopBtn = document.getElementById("clearShopBtn");
+    const serverBanner = document.getElementById("serverBanner");
+    const dealsPanel = document.getElementById("dealsPanel");
+    const toggleDealsBtn = document.getElementById("toggleDealsBtn");
+    const checkDealsBtn = document.getElementById("checkDealsBtn");
+    const dealsStatus = document.getElementById("dealsStatus");
+    const dealsOut = document.getElementById("dealsOut");
+    const dealsCheckedLabel = document.getElementById("dealsCheckedLabel");
+    const dealsCountLabel = document.getElementById("dealsCountLabel");
+    const dealsHint = document.getElementById("dealsHint");
+
+    let state = loadState();
+    let items = state.items;
+    let cachedResults = state.results || {};
+    let purchaseList = Array.isArray(state.purchaseList) ? state.purchaseList : [];
+    let dailyDeals = Array.isArray(state.dailyDeals) ? state.dailyDeals : [];
+    let dailyDealsCheckedOn = state.dailyDealsCheckedOn || null;
+    let dealsHidden = !!state.dealsHidden;
+    let lastRefreshed = state.lastRefreshed || null;
+    let savedBasketDay = state.basketDay || null;
+    let basketRows = null;
+    let basketDay = null;
+    let basketPromise = null;
+    let dealsCheckRunning = false;
+
+    function emptyState() {
+      return {
+        items: [],
+        results: {},
+        purchaseList: [],
+        dailyDeals: [],
+        dailyDealsCheckedOn: null,
+        dealsHidden: false,
+        lastRefreshed: null,
+        basketDay: null,
+      };
+    }
+
+    function applyDealsVisibility() {
+      dealsPanel.classList.toggle("is-hidden", dealsHidden);
+      toggleDealsBtn.textContent = dealsHidden ? "Show today’s deals" : "Hide today’s deals";
+    }
+
+    function setDealsHidden(hidden) {
+      dealsHidden = !!hidden;
+      applyDealsVisibility();
+      saveState();
+    }
+
+    function todayKey() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const itemsList = Array.isArray(parsed.items)
+            ? parsed.items.filter((x) => typeof x === "string")
+            : [];
+          return {
+            items: itemsList,
+            results: parsed.results && typeof parsed.results === "object" ? parsed.results : {},
+            purchaseList: Array.isArray(parsed.purchaseList) ? parsed.purchaseList : [],
+            dailyDeals: Array.isArray(parsed.dailyDeals) ? parsed.dailyDeals : [],
+            dailyDealsCheckedOn: parsed.dailyDealsCheckedOn || null,
+            dealsHidden: !!parsed.dealsHidden,
+            lastRefreshed: parsed.lastRefreshed || null,
+            basketDay: parsed.basketDay || null,
+          };
+        }
+        const legacy = localStorage.getItem(LEGACY_KEY);
+        if (legacy) {
+          const parsed = JSON.parse(legacy);
+          const itemsList = Array.isArray(parsed) ? parsed.filter((x) => typeof x === "string") : [];
+          return { ...emptyState(), items: itemsList };
+        }
+      } catch {
+        /* ignore */
+      }
+      return emptyState();
+    }
+
+    function saveState() {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          items,
+          results: cachedResults,
+          purchaseList,
+          dailyDeals,
+          dailyDealsCheckedOn,
+          dealsHidden,
+          lastRefreshed,
+          basketDay: basketDay || savedBasketDay,
+        })
+      );
+    }
+
+    function setDealsStatus(message, kind = "") {
+      dealsStatus.textContent = message;
+      dealsStatus.className = "status" + (kind ? " " + kind : "");
+    }
+
+    function updateDealsMeta() {
+      dealsCheckedLabel.textContent = dailyDealsCheckedOn
+        ? new Date(dailyDealsCheckedOn + "T12:00:00").toLocaleDateString("en-GB", {
+            dateStyle: "medium",
+          })
+        : "never";
+      dealsCountLabel.textContent = String(dailyDeals.length);
+    }
+
+    function renderDailyDeals() {
+      updateDealsMeta();
+      dealsOut.innerHTML = "";
+      if (!dailyDeals.length) {
+        dealsHint.textContent = dailyDealsCheckedOn
+          ? "Checked today, but no promotional offers came back."
+          : "Deals load automatically on first open each day.";
+        return;
+      }
+
+      dealsHint.textContent = `${dailyDeals.length} promotional offer${
+        dailyDeals.length === 1 ? "" : "s"
+      } from today’s check across all six shops.`;
+
+      const grid = document.createElement("div");
+      grid.className = "deal-grid";
+
+      dailyDeals.forEach((deal) => {
+        const card = document.createElement("article");
+        card.className = "deal-card";
+        const title = deal.brand ? `${deal.brand} — ${deal.name}` : deal.name;
+        const saving =
+          deal.savingPence != null
+            ? `Save ${pounds(deal.savingPence / 100)}${
+                deal.savingPercent != null ? ` (${deal.savingPercent}%)` : ""
+              }`
+            : "";
+        card.innerHTML = `
+          <p class="deal-store">${escapeHtml(deal.storeLabel || deal.store || "")}</p>
+          <p class="deal-name">${escapeHtml(title)}</p>
+          <p class="deal-price">${escapeHtml(pounds(deal.price))}</p>
+          <p class="deal-was">${escapeHtml(
+            [
+              deal.packSize,
+              deal.regularPrice != null ? `was ${pounds(deal.regularPrice)}` : "",
+              deal.offer || "",
+            ]
+              .filter(Boolean)
+              .join(" · ")
+          )}</p>
+          ${saving ? `<span class="deal-saving">${escapeHtml(saving)}</span>` : ""}
+        `;
+        const actions = document.createElement("div");
+        actions.className = "actions";
+        actions.style.marginTop = "0.65rem";
+        const addBtnDeal = document.createElement("button");
+        addBtnDeal.type = "button";
+        addBtnDeal.className = "btn-mini";
+        addBtnDeal.textContent = "Add to regulars";
+        addBtnDeal.addEventListener("click", () => {
+          const label = [deal.brand, deal.name].filter(Boolean).join(" ");
+          if (addOneItem(label)) {
+            saveState();
+            renderChips();
+            setDealsStatus(`Added “${label}” to your regular purchases.`);
+          } else {
+            setDealsStatus(`“${label}” is already on your regulars.`, "warn");
+          }
+        });
+        actions.appendChild(addBtnDeal);
+        card.appendChild(actions);
+        grid.appendChild(card);
+      });
+
+      dealsOut.appendChild(grid);
+    }
+
+    function normalizeDeal(raw, fallbackStore) {
+      const storeId = String(raw.dealStore || raw.store || fallbackStore || "")
+        .toLowerCase()
+        .replace(/[^a-z]/g, "");
+      const mapped =
+        RETAILERS.find((r) => r.id === storeId) ||
+        RETAILERS.find((r) => (raw.dealStore || "").toLowerCase().includes(r.id)) ||
+        null;
+      const price = penceToPounds(raw.dealPricePence ?? raw.pricePence);
+      if (price == null) return null;
+      return {
+        store: mapped?.id || storeId || fallbackStore || "",
+        storeLabel: mapped?.label || raw.dealStore || raw.storeName || fallbackStore || "",
+        brand: raw.brand || "",
+        name: raw.name || "Offer",
+        packSize: raw.size || "",
+        price,
+        regularPrice: penceToPounds(raw.regularPricePence),
+        savingPence: raw.savingPence != null ? Number(raw.savingPence) : null,
+        savingPercent: raw.savingPercent != null ? Number(raw.savingPercent) : null,
+        offer: raw.offer || "",
+        productUrl: raw.productUrl || "",
+      };
+    }
+
+    async function fetchDailyDealsFromMgp() {
+      const collected = [];
+      for (const retailer of RETAILERS) {
+        setDealsStatus(`Checking today’s offers at ${retailer.label}…`);
+        try {
+          const data = await mgpCall("browse_deals", {
+            stores: [retailer.id],
+            limit: 8,
+            sort: "biggest_saving",
+          });
+          const deals = Array.isArray(data?.deals) ? data.deals : [];
+          for (const raw of deals) {
+            const deal = normalizeDeal(raw, retailer.id);
+            if (deal) collected.push(deal);
+          }
+        } catch (err) {
+          console.warn(`Deals check failed for ${retailer.id}:`, err);
+        }
+      }
+      collected.sort((a, b) => (b.savingPence || 0) - (a.savingPence || 0));
+      return collected.slice(0, 48);
+    }
+
+    async function runDailyDealsCheck(force = false) {
+      if (dealsCheckRunning) return;
+      const today = todayKey();
+      if (!force && dailyDealsCheckedOn === today) {
+        renderDailyDeals();
+        setDealsStatus(`Already checked today’s deals (${dailyDeals.length} offers cached).`);
+        return;
+      }
+
+      if (!(await checkMgpProxy())) {
+        renderDailyDeals();
+        setDealsStatus(
+          "Start Grocery Prices.bat to auto-check today’s deals via MyGroceryPal.",
+          "warn"
+        );
+        return;
+      }
+
+      dealsCheckRunning = true;
+      checkDealsBtn.disabled = true;
+      setDealsStatus("Checking promotional offers at all six shops…");
+
+      try {
+        dailyDeals = await fetchDailyDealsFromMgp();
+        dailyDealsCheckedOn = today;
+        saveState();
+        renderDailyDeals();
+        setDealsStatus(
+          dailyDeals.length
+            ? `Today’s deals updated: ${dailyDeals.length} offers across the six shops.`
+            : "Deal check finished — no promotions returned today.",
+          dailyDeals.length ? "" : "warn"
+        );
+      } catch (err) {
+        setDealsStatus(err.message || "Could not check today’s deals.", "error");
+      }
+
+      dealsCheckRunning = false;
+      checkDealsBtn.disabled = false;
+    }
+
+    function findPurchase(query) {
+      return purchaseList.find(
+        (p) => String(p.query).toLowerCase() === String(query).toLowerCase()
+      );
+    }
+
+    function formatRefreshed(iso) {
+      if (!iso) return "never";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return "never";
+      return d.toLocaleString("en-GB", {
+        dateStyle: "medium",
+        timeStyle: "short",
+      });
+    }
+
+    function updateListMeta() {
+      itemCountEl.textContent = String(items.length);
+      lastRefreshedLabel.textContent = formatRefreshed(lastRefreshed);
+    }
+
+    function setStatus(message, kind = "") {
+      statusEl.textContent = message;
+      statusEl.className = "status" + (kind ? " " + kind : "");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function pounds(amount) {
+      if (amount == null || Number.isNaN(Number(amount))) return "—";
+      return new Intl.NumberFormat("en-GB", {
+        style: "currency",
+        currency: "GBP",
+      }).format(Number(amount));
+    }
+
+    // Common product words — anything else in the query is treated as a brand / specific name.
+    const GENERIC_WORDS = new Set([
+      "milk", "egg", "eggs", "bread", "pasta", "rice", "butter", "cheese", "cheddar",
+      "oil", "olive", "juice", "orange", "tea", "coffee", "sugar", "bean", "beans",
+      "baked", "cereal", "chicken", "breast", "banana", "bananas", "apple", "apples",
+      "potato", "potatoes", "onion", "onions", "tomato", "tomatoes", "semi", "skimmed",
+      "whole", "free", "range", "large", "medium", "small", "white", "brown", "wholemeal",
+      "organic", "fresh", "pack", "pint", "pints", "litre", "liter", "filtered", "uht",
+      "sliced", "loaf", "bloomer", "toastie", "soft", "thick", "thin", "british",
+      "extra", "virgin", "smooth", "pure", "original", "classic", "light", "low", "fat",
+      "unsalted", "salted", "bag", "bags", "bottle", "tin", "tins", "jar",
+    ]);
+
+    const STOP_WORDS = new Set(["the", "and", "for", "with", "from", "of", "in", "a", "an"]);
+
+    function tokens(text) {
+      return String(text || "")
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, " ")
+        .split(/\s+/)
+        .filter((t) => t.length > 1 && !STOP_WORDS.has(t));
+    }
+
+    function tokenHit(needle, hayTokens) {
+      return hayTokens.some(
+        (h) =>
+          h === needle ||
+          (needle.length >= 4 && (h.startsWith(needle) || needle.startsWith(h))) ||
+          (h.length >= 4 && needle.length >= 4 && (h.includes(needle) || needle.includes(h)))
+      );
+    }
+
+    function splitQueryTokens(query) {
+      const q = tokens(query);
+      const brandTokens = q.filter((t) => !GENERIC_WORDS.has(t));
+      const productTokens = q.filter((t) => GENERIC_WORDS.has(t));
+      return { all: q, brandTokens, productTokens };
+    }
+
+    function scoreMatch(query, row) {
+      const { all, brandTokens, productTokens } = splitQueryTokens(query);
+      if (!all.length) return 0;
+
+      const brandHay = tokens(row.brand || "");
+      const nameHay = tokens(row.name || "");
+      const packHay = tokens(row.packSize || "");
+      const nameBrandHay = [...brandHay, ...nameHay];
+      if (!nameBrandHay.length) return 0;
+
+      // Brand-led search: every brand-like token must appear in brand or product name.
+      if (brandTokens.length) {
+        const missingBrand = brandTokens.some(
+          (t) => !tokenHit(t, brandHay) && !tokenHit(t, nameHay)
+        );
+        if (missingBrand) return 0;
+      }
+
+      // If product words were given too, require most of them in the name/pack.
+      if (productTokens.length) {
+        const productHits = productTokens.filter((t) =>
+          tokenHit(t, [...nameHay, ...packHay, ...brandHay])
+        ).length;
+        if (productHits / productTokens.length < 0.5) return 0;
+      } else if (!brandTokens.length) {
+        return 0;
+      }
+
+      // Generic-only query (no brand): keep old coverage rule on name/brand.
+      if (!brandTokens.length) {
+        const hits = all.filter((t) => tokenHit(t, nameBrandHay)).length;
+        const coverage = hits / all.length;
+        if (coverage < 0.5) return 0;
+        return coverage;
+      }
+
+      let score = 1.2; // brand requirements already satisfied
+      const brandFieldHits = brandTokens.filter((t) => tokenHit(t, brandHay)).length;
+      score += (brandFieldHits / brandTokens.length) * 0.8; // prefer true brand-field matches
+      if (productTokens.length) {
+        const productHits = productTokens.filter((t) =>
+          tokenHit(t, [...nameHay, ...packHay])
+        ).length;
+        score += (productHits / productTokens.length) * 0.5;
+      }
+      const joined = all.join(" ");
+      if (nameBrandHay.join(" ").includes(joined)) score += 0.25;
+      return score;
+    }
+
+    function renderChips() {
+      chipList.innerHTML = "";
+      if (!items.length) {
+        chipList.innerHTML =
+          '<span class="hint">No regulars yet — add brand + product, e.g. Hovis wholemeal.</span>';
+        updateListMeta();
+        return;
+      }
+      items.forEach((item, index) => {
+        const chip = document.createElement("span");
+        chip.className = "chip";
+        chip.innerHTML = `<span>${escapeHtml(item)}</span>`;
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.setAttribute("aria-label", `Remove ${item}`);
+        remove.textContent = "×";
+        remove.addEventListener("click", () => {
+          const removed = items.splice(index, 1)[0];
+          if (removed && cachedResults[removed]) delete cachedResults[removed];
+          if (removed) {
+            purchaseList = purchaseList.filter(
+              (p) => String(p.query).toLowerCase() !== String(removed).toLowerCase()
+            );
+          }
+          saveState();
+          renderChips();
+          renderCachedResults();
+          renderShopList();
+        });
+        chip.appendChild(remove);
+        chipList.appendChild(chip);
+      });
+      updateListMeta();
+    }
+
+    function addOneItem(raw) {
+      const value = String(raw || "").trim().replace(/\s+/g, " ");
+      if (!value) return false;
+      if (items.some((item) => item.toLowerCase() === value.toLowerCase())) return false;
+      items.push(value);
+      return true;
+    }
+
+    function addItem() {
+      if (addOneItem(itemInput.value)) {
+        saveState();
+        renderChips();
+        setStatus(`Saved “${itemInput.value.trim()}” to your regular purchases.`);
+      }
+      itemInput.value = "";
+      itemInput.focus();
+    }
+
+    function addBulkItems() {
+      const raw = bulkInput.value || "";
+      const parts = raw
+        .split(/[\n,;]+/)
+        .map((part) => part.trim())
+        .filter(Boolean);
+      let added = 0;
+      for (const part of parts) {
+        if (addOneItem(part)) added += 1;
+      }
+      if (added) {
+        saveState();
+        renderChips();
+        setStatus(`Added ${added} item${added === 1 ? "" : "s"} to your regular purchases.`);
+      } else {
+        setStatus("No new items to add — they may already be on your list.", "warn");
+      }
+      bulkInput.value = "";
+    }
+
+    function renderCachedResults() {
+      resultsEl.innerHTML = "";
+      for (const query of items) {
+        if (!cachedResults[query]) continue;
+        resultsEl.appendChild(renderItemBlock(query, cachedResults[query]));
+      }
+    }
+
+    async function fetchBasketPage(offset, limit = 250) {
+      const url = `${BASKET_URL}?format=json&limit=${limit}&offset=${offset}&desc=1`;
+      const res = await fetch(url, { headers: { Accept: "application/json", "User-Agent": UA } });
+      if (!res.ok) throw new Error(`Basket feed HTTP ${res.status}`);
+      return res.json();
+    }
+
+    async function loadLatestBasket(force = false) {
+      if (!force && basketRows) return basketRows;
+      if (basketPromise) {
+        const inflight = basketPromise;
+        if (!force) return inflight;
+        try {
+          await inflight;
+        } catch {
+          /* retry below */
+        }
+      }
+      if (!force && basketRows) return basketRows;
+
+      basketPromise = (async () => {
+        const collected = [];
+        let offset = 0;
+        let day = null;
+
+        while (offset < 2000) {
+          const page = await fetchBasketPage(offset, 250);
+          if (!Array.isArray(page) || !page.length) break;
+          for (const row of page) {
+            const d = String(row.scrapedAt || "").slice(0, 10);
+            if (!d) continue;
+            if (!day) day = d;
+            if (d !== day) {
+              basketDay = day;
+              basketRows = collected;
+              return basketRows;
+            }
+            collected.push(row);
+          }
+          if (page.length < 250) break;
+          offset += page.length;
+        }
+
+        basketDay = day;
+        basketRows = collected;
+        return basketRows;
+      })();
+
+      try {
+        return await basketPromise;
+      } catch (err) {
+        basketRows = null;
+        throw err;
+      } finally {
+        basketPromise = null;
+      }
+    }
+
+    function bestBasketQuote(query, retailerId) {
+      const rows = (basketRows || []).filter((r) => r.retailer === retailerId && r.price != null);
+      let best = null;
+      for (const row of rows) {
+        const score = scoreMatch(query, row);
+        if (score <= 0) continue;
+        if (
+          !best ||
+          score > best.score ||
+          (score === best.score && Number(row.price) < Number(best.row.price))
+        ) {
+          best = { score, row };
+        }
+      }
+      if (!best || best.score < 0.5) return null;
+      const row = best.row;
+      const unit = row.unitPrice
+        ? `${pounds(row.unitPrice.value)} / ${row.unitPrice.measure}`
+        : "";
+      return {
+        retailer: retailerId,
+        price: Number(row.price),
+        name: row.name,
+        packSize: row.packSize || "",
+        brand: row.brand || "",
+        unit,
+        url: row.url || "",
+        loyaltyPrice: row.loyaltyPrice != null ? Number(row.loyaltyPrice) : null,
+        scrapedAt: row.scrapedAt,
+        source: "UK daily shelf basket",
+      };
+    }
+
+    async function openPricesQuote(query, retailerId) {
+      const brands = OPEN_BRANDS[retailerId] || [];
+      const params = new URLSearchParams({
+        product_name__like: query,
+        price_count__gte: "1",
+        size: "8",
+        order_by: "-price_count",
+      });
+      const prodRes = await fetch(`${OPEN_PRICES}/products?${params}`, {
+        headers: { Accept: "application/json", "User-Agent": UA },
+      });
+      if (!prodRes.ok) return null;
+      const prodData = await prodRes.json();
+      const products = Array.isArray(prodData.items) ? prodData.items.slice(0, 5) : [];
+      if (!products.length) return null;
+
+      let best = null;
+      for (const product of products) {
+        const priceParams = new URLSearchParams({
+          product_id: String(product.id),
+          currency: "GBP",
+          size: "20",
+          order_by: "-date",
+        });
+        const priceRes = await fetch(`${OPEN_PRICES}/prices?${priceParams}`, {
+          headers: { Accept: "application/json", "User-Agent": UA },
+        });
+        if (!priceRes.ok) continue;
+        const priceData = await priceRes.json();
+        const prices = Array.isArray(priceData.items) ? priceData.items : [];
+        for (const price of prices) {
+          const brandText = `${price?.location?.osm_brand || ""} ${price?.location?.osm_name || ""}`.toLowerCase();
+          if (!brands.some((b) => brandText.includes(b))) continue;
+          const candidate = {
+            retailer: retailerId,
+            price: Number(price.price),
+            name: product.product_name || price.product_name || "Unnamed product",
+            packSize: product.quantity || "",
+            brand: product.brands || "",
+            unit: "",
+            url: "",
+            loyaltyPrice: null,
+            scrapedAt: price.date,
+            source: "Open Prices (crowd-sourced)",
+            city: price?.location?.osm_address_city || "",
+          };
+          const score = scoreMatch(query, {
+            name: candidate.name,
+            brand: candidate.brand,
+            packSize: candidate.packSize,
+          });
+          if (score < 0.34) continue;
+          if (
+            !best ||
+            new Date(candidate.scrapedAt || 0) > new Date(best.scrapedAt || 0) ||
+            (candidate.scrapedAt === best.scrapedAt && candidate.price < best.price)
+          ) {
+            best = candidate;
+          }
+        }
+      }
+      return best;
+    }
+
+    function extractMgpJson(rpc) {
+      const contents = rpc?.result?.content;
+      if (!Array.isArray(contents)) return null;
+      for (const part of contents) {
+        if (part?.type !== "text" || typeof part.text !== "string") continue;
+        const text = part.text.trim();
+        if (!text.startsWith("{") && !text.startsWith("[")) continue;
+        try {
+          return JSON.parse(text);
+        } catch {
+          /* keep looking */
+        }
+      }
+      return null;
+    }
+
+    async function checkMgpProxy(force = false) {
+      if (!force && mgpAvailable === true) return true;
+      if (!/^https?:$/i.test(window.location.protocol)) {
+        mgpAvailable = false;
+        if (serverBanner) serverBanner.hidden = false;
+        return false;
+      }
+      try {
+        const res = await fetch("/api/health", { cache: "no-store" });
+        mgpAvailable = res.ok;
+      } catch {
+        mgpAvailable = false;
+      }
+      if (serverBanner) serverBanner.hidden = !!mgpAvailable;
+      return mgpAvailable;
+    }
+
+    async function mgpCall(tool, argumentsObj) {
+      const res = await fetch(MGP_PROXY, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ tool, arguments: argumentsObj || {} }),
+      });
+      const text = await res.text();
+      let rpc;
+      try {
+        rpc = JSON.parse(text);
+      } catch {
+        throw new Error("MyGroceryPal proxy returned non-JSON.");
+      }
+      if (!res.ok) {
+        throw new Error(rpc.error || `MyGroceryPal proxy HTTP ${res.status}`);
+      }
+      if (rpc?.result?.isError) {
+        const msg =
+          rpc.result.content?.map((c) => c.text).filter(Boolean).join(" ") ||
+          "MyGroceryPal tool error";
+        throw new Error(msg);
+      }
+      return extractMgpJson(rpc);
+    }
+
+    function penceToPounds(pence) {
+      if (pence == null || Number.isNaN(Number(pence))) return null;
+      return Number(pence) / 100;
+    }
+
+    function emptyQuotes() {
+      return Object.fromEntries(RETAILERS.map((r) => [r.id, null]));
+    }
+
+    function normalizeStoreId(store) {
+      const raw = String(store || "")
+        .toLowerCase()
+        .replace(/[^a-z]/g, "");
+      if (!raw) return "";
+      if (raw === "sainsbury" || raw === "sainsburys") return "sainsburys";
+      if (raw === "asda" || raw === "walmartasda") return "asda";
+      return raw;
+    }
+
+    function scoreMgpProduct(query, product) {
+      const score = scoreMatch(query, {
+        name: product.name,
+        brand: product.brand,
+        packSize: product.size,
+      });
+      const { brandTokens } = splitQueryTokens(query);
+      if (brandTokens.length) return score >= 0.5 ? score : -1;
+      if (score > 0) return score;
+      // Generic query: accept if any query token appears in brand/name.
+      const hay = `${product.brand || ""} ${product.name || ""}`.toLowerCase();
+      if (tokens(query).some((t) => hay.includes(t))) return 0.2;
+      return -1;
+    }
+
+    function quoteFromMgpPrice(product, price) {
+      const store = normalizeStoreId(price.store);
+      const amount = penceToPounds(price.pricePence);
+      if (!store || amount == null) return null;
+      const regular = penceToPounds(price.regularPricePence);
+      return {
+        retailer: store,
+        price: amount,
+        name: product.name || "",
+        packSize: product.size || "",
+        brand: product.brand || "",
+        unit: price.unitPrice || "",
+        url: price.storeUrl || product.productUrl || "",
+        loyaltyPrice: price.loyaltyCard ? amount : null,
+        regularPrice: regular,
+        scrapedAt: null,
+        source: "MyGroceryPal",
+        offer: price.offer || "",
+        loyaltyCard: price.loyaltyCard || "",
+      };
+    }
+
+    function quotesFromMgpProducts(query, products) {
+      const out = emptyQuotes();
+      const scored = [];
+      for (const product of products || []) {
+        const score = scoreMgpProduct(query, product);
+        if (score < 0) continue;
+        scored.push({ score, product });
+      }
+      scored.sort((a, b) => b.score - a.score || String(a.product.name || "").localeCompare(String(b.product.name || "")));
+
+      for (const retailer of RETAILERS) {
+        let best = null;
+        for (const { score, product } of scored) {
+          const prices = Array.isArray(product.prices) ? product.prices : [];
+          for (const price of prices) {
+            if (normalizeStoreId(price.store) !== retailer.id) continue;
+            const quote = quoteFromMgpPrice(product, price);
+            if (!quote) continue;
+            if (
+              !best ||
+              score > best.score ||
+              (score === best.score && quote.price < best.quote.price)
+            ) {
+              best = { score, quote };
+            }
+          }
+        }
+        if (best) out[retailer.id] = best.quote;
+      }
+      return out;
+    }
+
+    async function quotesFromMgp(query) {
+      const data = await mgpCall("search_grocery_prices", {
+        query,
+        stores: MGP_STORES,
+        limit: 20,
+        sort: "relevance",
+      });
+      const out = quotesFromMgpProducts(query, data?.products || []);
+
+      // Own-brand lines are often one store each; fill any missing shops
+      // with a focused search before falling back to Yappman/Open Prices.
+      for (const retailer of RETAILERS) {
+        if (out[retailer.id]) continue;
+        try {
+          const focused = await mgpCall("search_grocery_prices", {
+            query,
+            stores: [retailer.id],
+            limit: 8,
+            sort: "relevance",
+          });
+          const partial = quotesFromMgpProducts(query, focused?.products || []);
+          if (partial[retailer.id]) out[retailer.id] = partial[retailer.id];
+        } catch (err) {
+          console.warn(`Per-store MGP fill failed for ${retailer.id}:`, err);
+        }
+      }
+      return out;
+    }
+
+    async function quotesFromFallback(query, onlyStores = null) {
+      const wanted = onlyStores
+        ? RETAILERS.filter((r) => onlyStores.includes(r.id))
+        : RETAILERS;
+      const needsBasket = wanted.some((r) =>
+        ["asda", "tesco", "aldi", "sainsburys"].includes(r.id)
+      );
+      if (needsBasket) await loadLatestBasket();
+
+      const out = emptyQuotes();
+      for (const retailer of wanted) {
+        if (["asda", "tesco", "aldi", "sainsburys"].includes(retailer.id)) {
+          out[retailer.id] = bestBasketQuote(query, retailer.id);
+        } else {
+          try {
+            out[retailer.id] = await openPricesQuote(query, retailer.id);
+          } catch {
+            out[retailer.id] = null;
+          }
+        }
+      }
+      return out;
+    }
+
+    async function quotesForItem(query) {
+      let out = emptyQuotes();
+      let usedMgp = false;
+
+      if (await checkMgpProxy()) {
+        try {
+          out = await quotesFromMgp(query);
+          usedMgp = true;
+        } catch (err) {
+          console.warn("MyGroceryPal failed, using Yappman/Open Prices fallback:", err);
+        }
+      }
+
+      const missing = RETAILERS.filter((r) => !out[r.id]).map((r) => r.id);
+      if (!missing.length && usedMgp) return out;
+
+      try {
+        const fallback = await quotesFromFallback(query, missing.length ? missing : null);
+        for (const retailer of RETAILERS) {
+          if (!out[retailer.id] && fallback[retailer.id]) {
+            out[retailer.id] = fallback[retailer.id];
+          }
+        }
+      } catch (err) {
+        if (!usedMgp) throw err;
+        console.warn("Fallback price fill failed:", err);
+      }
+      return out;
+    }
+
+    function savePurchaseChoice(query, retailer, quote) {
+      const entry = {
+        query,
+        retailerId: retailer.id,
+        retailerLabel: retailer.label,
+        brand: quote.brand || "",
+        name: quote.name || "",
+        packSize: quote.packSize || "",
+        price: Number(quote.price),
+        unit: quote.unit || "",
+        loyaltyPrice: quote.loyaltyPrice != null ? Number(quote.loyaltyPrice) : null,
+        url: quote.url || "",
+        scrapedAt: quote.scrapedAt || null,
+        savedAt: new Date().toISOString(),
+      };
+      const existing = purchaseList.findIndex(
+        (p) => String(p.query).toLowerCase() === String(query).toLowerCase()
+      );
+      if (existing >= 0) purchaseList[existing] = entry;
+      else purchaseList.push(entry);
+      saveState();
+      renderShopList();
+      renderCachedResults();
+      setStatus(
+        `Saved for purchase: ${retailer.label} — ${
+          entry.brand ? `${entry.brand} ${entry.name}` : entry.name
+        } (${pounds(entry.price)}).`
+      );
+    }
+
+    function removePurchaseChoice(query) {
+      purchaseList = purchaseList.filter(
+        (p) => String(p.query).toLowerCase() !== String(query).toLowerCase()
+      );
+      saveState();
+      renderShopList();
+      renderCachedResults();
+    }
+
+    function renderShopList() {
+      shopListOut.innerHTML = "";
+      if (!purchaseList.length) {
+        shopHint.textContent =
+          "No products saved yet — use Save for purchase on a retailer card.";
+        return;
+      }
+
+      const total = purchaseList.reduce((sum, p) => sum + (Number(p.price) || 0), 0);
+      shopHint.textContent = `${purchaseList.length} product${
+        purchaseList.length === 1 ? "" : "s"
+      } saved · estimated total ${pounds(total)}`;
+
+      const byStore = new Map();
+      for (const pick of purchaseList) {
+        const key = pick.retailerId || "unknown";
+        if (!byStore.has(key)) byStore.set(key, []);
+        byStore.get(key).push(pick);
+      }
+
+      const groups = document.createElement("div");
+      groups.className = "shop-groups";
+
+      // Keep retailer order consistent with the comparison grid.
+      const orderedIds = [
+        ...RETAILERS.map((r) => r.id),
+        ...[...byStore.keys()].filter((id) => !RETAILERS.some((r) => r.id === id)),
+      ];
+
+      for (const retailerId of orderedIds) {
+        const picks = byStore.get(retailerId);
+        if (!picks || !picks.length) continue;
+        const label = picks[0].retailerLabel || retailerLabel(retailerId);
+        const storeTotal = picks.reduce((sum, p) => sum + (Number(p.price) || 0), 0);
+
+        const group = document.createElement("div");
+        group.className = "shop-group";
+        group.innerHTML = `
+          <div class="shop-group-head">
+            <span>Buy at ${escapeHtml(label)}</span>
+            <span>${escapeHtml(pounds(storeTotal))}</span>
+          </div>
+        `;
+
+        picks.forEach((pick) => {
+          const row = document.createElement("div");
+          row.className = "shop-row";
+          const title = pick.brand ? `${pick.brand} — ${pick.name}` : pick.name;
+          row.innerHTML = `
+            <div>
+              <p class="shop-row-title">${escapeHtml(title)}</p>
+              <p class="shop-row-sub">${escapeHtml(
+                [pick.query ? `For: ${pick.query}` : "", pick.packSize, pick.unit]
+                  .filter(Boolean)
+                  .join(" · ")
+              )}</p>
+            </div>
+            <div class="catalog-price">${escapeHtml(pounds(pick.price))}</div>
+            <div></div>
+          `;
+          const removeBtn = document.createElement("button");
+          removeBtn.type = "button";
+          removeBtn.className = "btn-mini";
+          removeBtn.textContent = "Remove";
+          removeBtn.addEventListener("click", () => removePurchaseChoice(pick.query));
+          row.lastElementChild.appendChild(removeBtn);
+          group.appendChild(row);
+        });
+
+        groups.appendChild(group);
+      }
+
+      const totalBox = document.createElement("div");
+      totalBox.className = "shop-total";
+      totalBox.textContent = `All stores combined: ${pounds(total)}`;
+      shopListOut.appendChild(groups);
+      shopListOut.appendChild(totalBox);
+    }
+
+    function renderItemBlock(query, quotes) {
+      const priced = RETAILERS
+        .map((r) => quotes[r.id])
+        .filter((q) => q && q.price != null);
+      const cheapest = priced.length
+        ? Math.min(...priced.map((q) => q.price))
+        : null;
+      const chosen = findPurchase(query);
+
+      const block = document.createElement("article");
+      block.className = "item-block";
+
+      const head = document.createElement("div");
+      head.className = "item-head";
+      head.innerHTML = `
+        <h2>${escapeHtml(query)}</h2>
+        <div class="meta">${
+          priced.length
+            ? `${priced.length}/6 shops · cheapest ${escapeHtml(pounds(cheapest))}${
+                chosen ? ` · buying at ${escapeHtml(chosen.retailerLabel)}` : ""
+              }`
+            : "No GBP matches"
+        }</div>
+      `;
+      block.appendChild(head);
+
+      if (!priced.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent =
+          "No sterling quotes for this brand/product. Try the exact brand as sold (e.g. Hovis Soft White) or a shorter brand + staple.";
+        block.appendChild(empty);
+        return block;
+      }
+
+      const grid = document.createElement("div");
+      grid.className = "compare-grid";
+
+      for (const retailer of RETAILERS) {
+        const quote = quotes[retailer.id];
+        const card = document.createElement("div");
+        const isCheapest = quote && cheapest != null && quote.price === cheapest;
+        const isChosen = chosen && chosen.retailerId === retailer.id;
+        card.className =
+          "store-card" +
+          (isCheapest ? " cheapest" : "") +
+          (isChosen ? " chosen" : "");
+
+        if (!quote) {
+          card.innerHTML = `
+            <p class="store-name">${escapeHtml(retailer.label)}</p>
+            <p class="store-price missing">—</p>
+            <p class="store-sub">No £ price for this match at ${escapeHtml(retailer.label)}</p>
+          `;
+        } else {
+          const extras = [];
+          if (quote.loyaltyCard) extras.push(`With ${quote.loyaltyCard}`);
+          if (quote.offer) extras.push(quote.offer);
+          if (quote.regularPrice != null && quote.regularPrice > quote.price) {
+            extras.push(`Was ${pounds(quote.regularPrice)}`);
+          }
+          const when = quote.scrapedAt
+            ? ` · ${escapeHtml(String(quote.scrapedAt).slice(0, 10))}`
+            : "";
+          card.innerHTML = `
+            <p class="store-name">${escapeHtml(retailer.label)}${
+              isCheapest ? '<span class="badge">cheapest</span>' : ""
+            }</p>
+            <p class="store-price">${escapeHtml(pounds(quote.price))}</p>
+            <p class="store-product">${escapeHtml(
+              quote.brand ? `${quote.brand} — ${quote.name}` : quote.name
+            )}</p>
+            <p class="store-sub">${escapeHtml(
+              [quote.packSize, quote.unit, quote.city, ...extras].filter(Boolean).join(" · ")
+            )}<br>${escapeHtml(quote.source)}${when}</p>
+          `;
+          const saveBtn = document.createElement("button");
+          saveBtn.type = "button";
+          saveBtn.className = "save-buy" + (isChosen ? " saved" : "");
+          saveBtn.textContent = isChosen ? "Saved for purchase" : "Save for purchase";
+          saveBtn.addEventListener("click", () => {
+            savePurchaseChoice(query, retailer, quote);
+          });
+          card.appendChild(saveBtn);
+        }
+        grid.appendChild(card);
+      }
+
+      block.appendChild(grid);
+      return block;
+    }
+
+    async function refreshAllPrices() {
+      if (!items.length) {
+        setStatus("Add your regular purchases first — you only need to do that once.", "warn");
+        itemInput.focus();
+        return;
+      }
+
+      searchBtn.disabled = true;
+      addBtn.disabled = true;
+      bulkAddBtn.disabled = true;
+      resultsEl.innerHTML = "";
+      mgpAvailable = null;
+      const usingMgp = await checkMgpProxy(true);
+      setStatus(
+        usingMgp
+          ? `Refreshing ${items.length} regulars via MyGroceryPal…`
+          : "Helper not connected — only sparse backup prices. Run Start Grocery Prices.bat and keep it open, then refresh again."
+      );
+
+      if (!usingMgp) {
+        try {
+          basketRows = null;
+          await loadLatestBasket(true);
+          setStatus(
+            `Loaded Yappman basket (${basketRows.length} products from ${basketDay || "latest day"}). Updating ${items.length} regulars…`
+          );
+        } catch (err) {
+          setStatus(err.message || "Could not load backup price basket.", "error");
+          searchBtn.disabled = false;
+          addBtn.disabled = false;
+          bulkAddBtn.disabled = false;
+          return;
+        }
+      }
+
+      const nextResults = {};
+      let withHits = 0;
+      let storeHits = 0;
+      for (let i = 0; i < items.length; i += 1) {
+        const query = items[i];
+        setStatus(`Refreshing “${query}” (${i + 1}/${items.length})…`);
+        try {
+          const quotes = await quotesForItem(query);
+          nextResults[query] = quotes;
+          const hits = Object.values(quotes).filter(Boolean).length;
+          storeHits += hits;
+          if (hits) withHits += 1;
+          resultsEl.appendChild(renderItemBlock(query, quotes));
+        } catch (err) {
+          const failedQuotes = emptyQuotes();
+          nextResults[query] = failedQuotes;
+          const block = renderItemBlock(query, failedQuotes);
+          const empty = block.querySelector(".empty");
+          if (empty) empty.textContent = err.message || "Refresh failed for this item.";
+          resultsEl.appendChild(block);
+        }
+      }
+
+      cachedResults = nextResults;
+      lastRefreshed = new Date().toISOString();
+      savedBasketDay = basketDay;
+      saveState();
+      updateListMeta();
+
+      const avgStores = withHits ? (storeHits / withHits).toFixed(1) : "0";
+      setStatus(
+        withHits
+          ? `All prices refreshed. GBP quotes for ${withHits} of ${items.length} regular${items.length === 1 ? "" : "s"} (avg ${avgStores}/6 shops)${
+              usingMgp ? " — MyGroceryPal + backup fill" : ` — backup basket ${basketDay || ""}`
+            }.`
+          : "Refresh finished, but no GBP matches. Check brand spelling or try Brand + product (e.g. Heinz beans).",
+        withHits ? "" : "warn"
+      );
+      searchBtn.disabled = false;
+      addBtn.disabled = false;
+      bulkAddBtn.disabled = false;
+    }
+
+    function setBrowseStatus(message, kind = "") {
+      browseStatus.textContent = message;
+      browseStatus.className = "status" + (kind ? " " + kind : "");
+    }
+
+    function retailerLabel(id) {
+      return RETAILERS.find((r) => r.id === id)?.label || id;
+    }
+
+    function catalogPassesFilter(row, filterText) {
+      if (!filterText) return true;
+      const hay = `${row.brand || ""} ${row.name || ""} ${row.packSize || ""}`.toLowerCase();
+      return tokens(filterText).every((t) => hay.includes(t));
+    }
+
+    function renderCatalog(rows, meta) {
+      catalogOut.innerHTML = "";
+      const wrap = document.createElement("div");
+      wrap.className = "catalog";
+
+      const head = document.createElement("div");
+      head.className = "catalog-head";
+      head.innerHTML = `
+        <span><strong>${escapeHtml(meta.title)}</strong></span>
+        <span>${escapeHtml(meta.subtitle)}</span>
+      `;
+      wrap.appendChild(head);
+
+      if (!rows.length) {
+        const empty = document.createElement("div");
+        empty.className = "catalog-empty";
+        empty.textContent = meta.emptyText || "Nothing available for this retailer right now.";
+        wrap.appendChild(empty);
+        catalogOut.appendChild(wrap);
+        return;
+      }
+
+      const scroll = document.createElement("div");
+      scroll.className = "catalog-scroll";
+      const table = document.createElement("table");
+      table.className = "catalog-table";
+      table.innerHTML = `
+        <thead>
+          <tr>
+            <th>Brand</th>
+            <th>Product</th>
+            <th>Size</th>
+            <th>Price</th>
+            <th></th>
+          </tr>
+        </thead>
+      `;
+      const tbody = document.createElement("tbody");
+      rows.forEach((row) => {
+        const tr = document.createElement("tr");
+        const suggest = [row.brand, row.name].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+        tr.innerHTML = `
+          <td>${escapeHtml(row.brand || "—")}</td>
+          <td>${escapeHtml(row.name || "Unnamed")}${
+            row.extra ? `<div class="store-sub">${escapeHtml(row.extra)}</div>` : ""
+          }</td>
+          <td>${escapeHtml(row.packSize || "—")}</td>
+          <td class="catalog-price">${escapeHtml(pounds(row.price))}</td>
+          <td></td>
+        `;
+        const addCell = tr.lastElementChild;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn-mini";
+        btn.textContent = "Add to regulars";
+        btn.addEventListener("click", () => {
+          if (addOneItem(suggest)) {
+            saveState();
+            renderChips();
+            setBrowseStatus(`Added “${suggest}” to your regular purchases.`);
+          } else {
+            setBrowseStatus(`“${suggest}” is already on your regulars list.`, "warn");
+          }
+        });
+        addCell.appendChild(btn);
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      scroll.appendChild(table);
+      wrap.appendChild(scroll);
+      catalogOut.appendChild(wrap);
+    }
+
+    async function fetchOpenPricesCatalog(retailerId, filterText) {
+      const brands = OPEN_BRANDS[retailerId] || [retailerId];
+      const params = new URLSearchParams({
+        currency: "GBP",
+        size: "100",
+        order_by: "-date",
+      });
+      const res = await fetch(`${OPEN_PRICES}/prices?${params}`, {
+        headers: { Accept: "application/json", "User-Agent": UA },
+      });
+      if (!res.ok) throw new Error(`Open Prices HTTP ${res.status}`);
+      const data = await res.json();
+      const items = Array.isArray(data.items) ? data.items : [];
+
+      const rows = [];
+      const seen = new Set();
+      for (const price of items) {
+        const brandText = `${price?.location?.osm_brand || ""} ${price?.location?.osm_name || ""}`.toLowerCase();
+        if (!brands.some((b) => brandText.includes(b))) continue;
+        const name = price?.product?.product_name || price.product_name || "Unnamed product";
+        const brandName = price?.product?.brands || price?.location?.osm_brand || "";
+        const packSize = price?.product?.quantity || "";
+        const key = `${name}|${price.price}|${String(price.date || "")}`;
+        if (seen.has(key)) continue;
+        const row = {
+          brand: brandName,
+          name,
+          packSize,
+          price: Number(price.price),
+          extra: [price?.location?.osm_name || price?.location?.osm_brand, price?.location?.osm_address_city, price.date]
+            .filter(Boolean)
+            .join(" · "),
+        };
+        if (!catalogPassesFilter(row, filterText)) continue;
+        seen.add(key);
+        rows.push(row);
+        if (rows.length >= 80) break;
+      }
+      return rows;
+    }
+
+    async function browseFromMgp(retailerId, filterText) {
+      let data;
+      if (filterText) {
+        data = await mgpCall("search_grocery_prices", {
+          query: filterText,
+          stores: [retailerId],
+          limit: 20,
+          sort: "price",
+        });
+        return (data?.products || []).map((p) => {
+          const storePrice = (p.prices || []).find(
+            (x) => normalizeStoreId(x.store) === retailerId
+          );
+          return {
+            brand: p.brand || "",
+            name: p.name || "",
+            packSize: p.size || "",
+            price: penceToPounds(storePrice?.pricePence ?? p.cheapestPricePence),
+            extra: storePrice?.unitPrice || "",
+          };
+        }).filter((r) => r.price != null);
+      }
+
+      data = await mgpCall("browse_deals", {
+        stores: [retailerId],
+        limit: 20,
+        sort: "price",
+      });
+      return (data?.deals || []).map((d) => ({
+        brand: d.brand || "",
+        name: d.name || "",
+        packSize: d.size || "",
+        price: penceToPounds(d.dealPricePence),
+        extra: d.aisle
+          ? `${d.aisle}${d.regularPricePence != null ? ` · was ${pounds(penceToPounds(d.regularPricePence))}` : ""}`
+          : "",
+      })).filter((r) => r.price != null);
+    }
+
+    async function browseFromFallback(retailerId, filterText) {
+      if (["asda", "tesco", "aldi", "sainsburys"].includes(retailerId)) {
+        await loadLatestBasket();
+        return (basketRows || [])
+          .filter((r) => r.retailer === retailerId && r.price != null)
+          .filter((r) =>
+            catalogPassesFilter(
+              { brand: r.brand, name: r.name, packSize: r.packSize },
+              filterText
+            )
+          )
+          .sort((a, b) => String(a.name).localeCompare(String(b.name)))
+          .map((r) => ({
+            brand: r.brand || "",
+            name: r.name || "",
+            packSize: r.packSize || "",
+            price: Number(r.price),
+            extra: r.unitPrice
+              ? `${pounds(r.unitPrice.value)} / ${r.unitPrice.measure}`
+              : "",
+          }));
+      }
+      return fetchOpenPricesCatalog(retailerId, filterText);
+    }
+
+    async function browseRetailerCatalog() {
+      const retailerId = browseRetailer.value;
+      const filterText = browseFilter.value.trim();
+      const label = retailerLabel(retailerId);
+
+      browseBtn.disabled = true;
+      catalogOut.innerHTML = "";
+      setBrowseStatus(`Loading available products for ${label}…`);
+
+      try {
+        let rows = [];
+        let subtitle = "";
+        let usedMgp = false;
+
+        if (await checkMgpProxy()) {
+          try {
+            rows = await browseFromMgp(retailerId, filterText);
+            usedMgp = true;
+            subtitle = filterText
+              ? `${rows.length} MyGroceryPal match${rows.length === 1 ? "" : "es"} at ${label}`
+              : `${rows.length} MyGroceryPal deal${rows.length === 1 ? "" : "s"} at ${label}`;
+          } catch (err) {
+            console.warn("MyGroceryPal browse failed:", err);
+          }
+        }
+
+        if (!rows.length && !usedMgp) {
+          rows = await browseFromFallback(retailerId, filterText);
+          subtitle = `${rows.length} backup feed row${rows.length === 1 ? "" : "s"}`;
+        }
+
+        renderCatalog(rows, {
+          title: label,
+          subtitle,
+          emptyText: filterText
+            ? `No ${label} products matched “${filterText}”. Try another brand/product word.`
+            : `No ${label} products are in the current feed.`,
+        });
+        setBrowseStatus(
+          rows.length
+            ? `Showing what is available at ${label}${filterText ? ` matching “${filterText}”` : ""}.`
+            : `Nothing available at ${label} for this view.`,
+          rows.length ? "" : "warn"
+        );
+      } catch (err) {
+        setBrowseStatus(err.message || `Could not load ${label}.`, "error");
+      }
+
+      browseBtn.disabled = false;
+    }
+
+    addBtn.addEventListener("click", addItem);
+    bulkAddBtn.addEventListener("click", addBulkItems);
+    itemInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        addItem();
+      }
+    });
+    browseBtn.addEventListener("click", browseRetailerCatalog);
+    browseFilter.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        browseRetailerCatalog();
+      }
+    });
+    clearResultsBtn.addEventListener("click", () => {
+      cachedResults = {};
+      lastRefreshed = null;
+      saveState();
+      updateListMeta();
+      resultsEl.innerHTML = "";
+      setStatus("Price results cleared. Your regular purchases list is unchanged.");
+    });
+    clearShopBtn.addEventListener("click", () => {
+      if (purchaseList.length && !window.confirm("Clear your whole buy list?")) return;
+      purchaseList = [];
+      saveState();
+      renderShopList();
+      renderCachedResults();
+      setStatus("Buy list cleared.");
+    });
+    clearBtn.addEventListener("click", () => {
+      if (items.length && !window.confirm("Clear your entire saved regular purchases list?")) {
+        return;
+      }
+      items = [];
+      cachedResults = {};
+      purchaseList = [];
+      lastRefreshed = null;
+      savedBasketDay = null;
+      saveState();
+      renderChips();
+      resultsEl.innerHTML = "";
+      renderShopList();
+      setStatus("Saved regular purchases cleared.");
+    });
+    searchBtn.addEventListener("click", refreshAllPrices);
+    checkDealsBtn.addEventListener("click", () => runDailyDealsCheck(true));
+    toggleDealsBtn.addEventListener("click", () => setDealsHidden(!dealsHidden));
+
+    renderChips();
+    renderCachedResults();
+    renderShopList();
+    applyDealsVisibility();
+    renderDailyDeals();
+
+    checkMgpProxy().then((ok) => {
+      if (items.length && Object.keys(cachedResults).length) {
+        setStatus(
+          `Loaded ${items.length} regular purchase${items.length === 1 ? "" : "s"} with saved prices from ${formatRefreshed(lastRefreshed)}. Click Refresh all prices for the latest £ quotes${ok ? " (MyGroceryPal ready)" : " — start the helper bat for MyGroceryPal"}.`
+        );
+      } else if (items.length) {
+        setStatus(
+          `${items.length} regular purchase${items.length === 1 ? "" : "s"} saved. Click Refresh all prices${ok ? " (MyGroceryPal ready)" : " — or run Start Grocery Prices.bat first"}.`
+        );
+      } else if (ok) {
+        setStatus("MyGroceryPal connected. Add regulars, then refresh all prices.");
+      } else {
+        setStatus("Add regulars, then run Start Grocery Prices.bat for live MyGroceryPal prices (Yappman backup works without it).");
+      }
+
+      // Once per calendar day on first open; skips if hidden or already checked today.
+      if (!dealsHidden) runDailyDealsCheck(false);
+    });
+  </script>
+</body>
+</html>
