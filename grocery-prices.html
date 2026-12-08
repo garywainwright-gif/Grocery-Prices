@@ -467,6 +467,7 @@
 
     .shop-groups {
       display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 0.85rem;
       margin-top: 0.85rem;
     }
@@ -476,16 +477,39 @@
       border-radius: 14px;
       overflow: hidden;
       background: var(--panel-solid);
+      min-height: 7rem;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .shop-group.is-empty {
+      opacity: 0.72;
     }
 
     .shop-group-head {
       display: flex;
       justify-content: space-between;
-      gap: 1rem;
+      align-items: center;
+      gap: 0.75rem;
       padding: 0.75rem 1rem;
       background: rgba(31, 107, 69, 0.08);
       border-bottom: 1px solid var(--line);
       font-weight: 700;
+    }
+
+    .shop-group-head-main {
+      display: grid;
+      gap: 0.1rem;
+    }
+
+    .shop-group-count {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .shop-group-body {
+      flex: 1;
     }
 
     .shop-row {
@@ -511,6 +535,13 @@
       font-size: 0.82rem;
     }
 
+    .shop-group-empty {
+      margin: 0;
+      padding: 0.9rem 1rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
     .shop-total {
       margin-top: 0.85rem;
       padding: 0.85rem 1rem;
@@ -522,6 +553,10 @@
     .shop-empty {
       color: var(--muted);
       font-size: 0.95rem;
+    }
+
+    @media (max-width: 720px) {
+      .shop-groups { grid-template-columns: 1fr; }
     }
 
     .deals-panel { margin-top: 1.2rem; }
@@ -748,15 +783,15 @@
     <section class="panel shop-panel">
       <div class="composer">
         <div>
-          <h2 class="panel-title">Buy list</h2>
+          <h2 class="panel-title">Store buy lists</h2>
           <p class="panel-sub">
-            Save a retailer option from the comparison results. This builds your shopping plan:
-            which product to buy, and which store to buy it from.
+            Press <strong>Save for purchase</strong> on a shop’s price card and that item is added to that store’s own list.
+            You can save the same product into more than one store list.
           </p>
         </div>
         <div class="actions">
-          <button type="button" class="btn-ghost" id="clearShopBtn">Clear buy list</button>
-          <p class="hint" id="shopHint">No products saved yet — use <strong>Save for purchase</strong> on a retailer card.</p>
+          <button type="button" class="btn-ghost" id="clearShopBtn">Clear all store lists</button>
+          <p class="hint" id="shopHint">Each supermarket has its own list below.</p>
         </div>
         <div id="shopListOut"></div>
       </div>
@@ -1095,8 +1130,17 @@
       checkDealsBtn.disabled = false;
     }
 
-    function findPurchase(query) {
-      return purchaseList.find(
+    function findPurchase(query, retailerId = null) {
+      return purchaseList.find((p) => {
+        const sameQuery = String(p.query).toLowerCase() === String(query).toLowerCase();
+        if (!sameQuery) return false;
+        if (!retailerId) return true;
+        return String(p.retailerId) === String(retailerId);
+      });
+    }
+
+    function purchasesForQuery(query) {
+      return purchaseList.filter(
         (p) => String(p.query).toLowerCase() === String(query).toLowerCase()
       );
     }
@@ -1707,7 +1751,9 @@
         savedAt: new Date().toISOString(),
       };
       const existing = purchaseList.findIndex(
-        (p) => String(p.query).toLowerCase() === String(query).toLowerCase()
+        (p) =>
+          String(p.query).toLowerCase() === String(query).toLowerCase() &&
+          String(p.retailerId) === String(retailer.id)
       );
       if (existing >= 0) purchaseList[existing] = entry;
       else purchaseList.push(entry);
@@ -1715,35 +1761,53 @@
       renderShopList();
       renderCachedResults();
       setStatus(
-        `Saved for purchase: ${retailer.label} — ${
+        `Added to ${retailer.label} list: ${
           entry.brand ? `${entry.brand} ${entry.name}` : entry.name
         } (${pounds(entry.price)}).`
       );
     }
 
-    function removePurchaseChoice(query) {
-      purchaseList = purchaseList.filter(
-        (p) => String(p.query).toLowerCase() !== String(query).toLowerCase()
-      );
+    function removePurchaseChoice(query, retailerId = null) {
+      purchaseList = purchaseList.filter((p) => {
+        const sameQuery = String(p.query).toLowerCase() === String(query).toLowerCase();
+        if (!sameQuery) return true;
+        if (!retailerId) return false;
+        return String(p.retailerId) !== String(retailerId);
+      });
       saveState();
       renderShopList();
       renderCachedResults();
     }
 
-    function renderShopList() {
-      shopListOut.innerHTML = "";
-      if (!purchaseList.length) {
-        shopHint.textContent =
-          "No products saved yet — use Save for purchase on a retailer card.";
+    function clearStoreList(retailerId) {
+      const label = retailerLabel(retailerId);
+      const count = purchaseList.filter((p) => String(p.retailerId) === String(retailerId)).length;
+      if (!count) return;
+      if (!window.confirm(`Clear the ${label} buy list (${count} item${count === 1 ? "" : "s"})?`)) {
         return;
       }
+      purchaseList = purchaseList.filter((p) => String(p.retailerId) !== String(retailerId));
+      saveState();
+      renderShopList();
+      renderCachedResults();
+      setStatus(`${label} buy list cleared.`);
+    }
+
+    function renderShopList() {
+      shopListOut.innerHTML = "";
 
       const total = purchaseList.reduce((sum, p) => sum + (Number(p.price) || 0), 0);
-      shopHint.textContent = `${purchaseList.length} product${
-        purchaseList.length === 1 ? "" : "s"
-      } saved · estimated total ${pounds(total)}`;
+      const filledStores = RETAILERS.filter((r) =>
+        purchaseList.some((p) => String(p.retailerId) === r.id)
+      ).length;
+      shopHint.textContent = purchaseList.length
+        ? `${purchaseList.length} item${purchaseList.length === 1 ? "" : "s"} across ${filledStores} store list${
+            filledStores === 1 ? "" : "s"
+          } · combined ${pounds(total)}`
+        : "Each supermarket has its own list — use Save for purchase on a price card.";
 
       const byStore = new Map();
+      for (const retailer of RETAILERS) byStore.set(retailer.id, []);
       for (const pick of purchaseList) {
         const key = pick.retailerId || "unknown";
         if (!byStore.has(key)) byStore.set(key, []);
@@ -1753,60 +1817,91 @@
       const groups = document.createElement("div");
       groups.className = "shop-groups";
 
-      // Keep retailer order consistent with the comparison grid.
-      const orderedIds = [
-        ...RETAILERS.map((r) => r.id),
-        ...[...byStore.keys()].filter((id) => !RETAILERS.some((r) => r.id === id)),
+      const orderedRetailers = [
+        ...RETAILERS,
+        ...[...byStore.keys()]
+          .filter((id) => !RETAILERS.some((r) => r.id === id))
+          .map((id) => ({ id, label: retailerLabel(id) })),
       ];
 
-      for (const retailerId of orderedIds) {
-        const picks = byStore.get(retailerId);
-        if (!picks || !picks.length) continue;
-        const label = picks[0].retailerLabel || retailerLabel(retailerId);
+      for (const retailer of orderedRetailers) {
+        const picks = byStore.get(retailer.id) || [];
         const storeTotal = picks.reduce((sum, p) => sum + (Number(p.price) || 0), 0);
 
         const group = document.createElement("div");
-        group.className = "shop-group";
-        group.innerHTML = `
-          <div class="shop-group-head">
-            <span>Buy at ${escapeHtml(label)}</span>
-            <span>${escapeHtml(pounds(storeTotal))}</span>
+        group.className = "shop-group" + (picks.length ? "" : " is-empty");
+
+        const head = document.createElement("div");
+        head.className = "shop-group-head";
+        head.innerHTML = `
+          <div class="shop-group-head-main">
+            <span>${escapeHtml(retailer.label)} list</span>
+            <span class="shop-group-count">${
+              picks.length
+                ? `${picks.length} item${picks.length === 1 ? "" : "s"} · ${escapeHtml(pounds(storeTotal))}`
+                : "Empty"
+            }</span>
           </div>
         `;
+        if (picks.length) {
+          const clearBtn = document.createElement("button");
+          clearBtn.type = "button";
+          clearBtn.className = "btn-mini";
+          clearBtn.textContent = "Clear";
+          clearBtn.addEventListener("click", () => clearStoreList(retailer.id));
+          head.appendChild(clearBtn);
+        }
+        group.appendChild(head);
 
-        picks.forEach((pick) => {
-          const row = document.createElement("div");
-          row.className = "shop-row";
-          const title = pick.brand ? `${pick.brand} — ${pick.name}` : pick.name;
-          row.innerHTML = `
-            <div>
-              <p class="shop-row-title">${escapeHtml(title)}</p>
-              <p class="shop-row-sub">${escapeHtml(
-                [pick.query ? `For: ${pick.query}` : "", pick.packSize, pick.unit]
-                  .filter(Boolean)
-                  .join(" · ")
-              )}</p>
-            </div>
-            <div class="catalog-price">${escapeHtml(pounds(pick.price))}</div>
-            <div></div>
-          `;
-          const removeBtn = document.createElement("button");
-          removeBtn.type = "button";
-          removeBtn.className = "btn-mini";
-          removeBtn.textContent = "Remove";
-          removeBtn.addEventListener("click", () => removePurchaseChoice(pick.query));
-          row.lastElementChild.appendChild(removeBtn);
-          group.appendChild(row);
-        });
+        const body = document.createElement("div");
+        body.className = "shop-group-body";
 
+        if (!picks.length) {
+          const empty = document.createElement("p");
+          empty.className = "shop-group-empty";
+          empty.textContent = `No items saved for ${retailer.label} yet.`;
+          body.appendChild(empty);
+        } else {
+          picks.forEach((pick) => {
+            const row = document.createElement("div");
+            row.className = "shop-row";
+            const title = pick.brand ? `${pick.brand} — ${pick.name}` : pick.name;
+            row.innerHTML = `
+              <div>
+                <p class="shop-row-title">${escapeHtml(title)}</p>
+                <p class="shop-row-sub">${escapeHtml(
+                  [pick.query ? `For: ${pick.query}` : "", pick.packSize, pick.unit]
+                    .filter(Boolean)
+                    .join(" · ")
+                )}</p>
+              </div>
+              <div class="catalog-price">${escapeHtml(pounds(pick.price))}</div>
+              <div></div>
+            `;
+            const removeBtn = document.createElement("button");
+            removeBtn.type = "button";
+            removeBtn.className = "btn-mini";
+            removeBtn.textContent = "Remove";
+            removeBtn.addEventListener("click", () =>
+              removePurchaseChoice(pick.query, pick.retailerId)
+            );
+            row.lastElementChild.appendChild(removeBtn);
+            body.appendChild(row);
+          });
+        }
+
+        group.appendChild(body);
         groups.appendChild(group);
       }
 
-      const totalBox = document.createElement("div");
-      totalBox.className = "shop-total";
-      totalBox.textContent = `All stores combined: ${pounds(total)}`;
       shopListOut.appendChild(groups);
-      shopListOut.appendChild(totalBox);
+
+      if (purchaseList.length) {
+        const totalBox = document.createElement("div");
+        totalBox.className = "shop-total";
+        totalBox.textContent = `All store lists combined: ${pounds(total)}`;
+        shopListOut.appendChild(totalBox);
+      }
     }
 
     function renderItemBlock(query, quotes) {
@@ -1816,7 +1911,7 @@
       const cheapest = priced.length
         ? Math.min(...priced.map((q) => q.price))
         : null;
-      const chosen = findPurchase(query);
+      const chosenStores = purchasesForQuery(query);
 
       const block = document.createElement("article");
       block.className = "item-block";
@@ -1828,7 +1923,11 @@
         <div class="meta">${
           priced.length
             ? `${priced.length}/6 shops · cheapest ${escapeHtml(pounds(cheapest))}${
-                chosen ? ` · buying at ${escapeHtml(chosen.retailerLabel)}` : ""
+                chosenStores.length
+                  ? ` · on ${escapeHtml(
+                      chosenStores.map((p) => p.retailerLabel).join(", ")
+                    )} list${chosenStores.length === 1 ? "" : "s"}`
+                  : ""
               }`
             : "No GBP matches"
         }</div>
@@ -1851,7 +1950,7 @@
         const quote = quotes[retailer.id];
         const card = document.createElement("div");
         const isCheapest = quote && cheapest != null && quote.price === cheapest;
-        const isChosen = chosen && chosen.retailerId === retailer.id;
+        const isChosen = !!findPurchase(query, retailer.id);
         card.className =
           "store-card" +
           (isCheapest ? " cheapest" : "") +
@@ -1888,9 +1987,16 @@
           const saveBtn = document.createElement("button");
           saveBtn.type = "button";
           saveBtn.className = "save-buy" + (isChosen ? " saved" : "");
-          saveBtn.textContent = isChosen ? "Saved for purchase" : "Save for purchase";
+          saveBtn.textContent = isChosen
+            ? `On ${retailer.label} list`
+            : `Save to ${retailer.label} list`;
           saveBtn.addEventListener("click", () => {
-            savePurchaseChoice(query, retailer, quote);
+            if (isChosen) {
+              removePurchaseChoice(query, retailer.id);
+              setStatus(`Removed from ${retailer.label} list.`);
+            } else {
+              savePurchaseChoice(query, retailer, quote);
+            }
           });
           card.appendChild(saveBtn);
         }
@@ -2247,12 +2353,12 @@
       setStatus("Price results cleared. Your regular purchases list is unchanged.");
     });
     clearShopBtn.addEventListener("click", () => {
-      if (purchaseList.length && !window.confirm("Clear your whole buy list?")) return;
+      if (purchaseList.length && !window.confirm("Clear all six store buy lists?")) return;
       purchaseList = [];
       saveState();
       renderShopList();
       renderCachedResults();
-      setStatus("Buy list cleared.");
+      setStatus("All store buy lists cleared.");
     });
     clearBtn.addEventListener("click", () => {
       if (items.length && !window.confirm("Clear your entire saved regular purchases list?")) {
